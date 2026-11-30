@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: Aether Hunter Tracker - Diagnostic
+## Notes: Tests minimap tracking API visibility
+## Version: 0.1.0
+AetherHunterTracker.lua
