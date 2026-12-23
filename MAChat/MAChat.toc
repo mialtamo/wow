@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: MA Chat
+## Notes: Recall sent chat messages with Up and Down, without holding Alt.
+## Author: MA
+## Version: 0.1.2
+## SavedVariables: MAChatDB
+Core.lua

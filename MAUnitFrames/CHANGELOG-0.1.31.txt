@@ -1,0 +1,1 @@
+Enemy ability prompt now reads Use <Ability>, with a larger gold outlined font and dark shadow.

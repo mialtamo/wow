@@ -1,0 +1,1 @@
+Open MA Inventory with trade interactions using existing stale-window safeguards. Clear the name search and keyboard focus whenever inventory closes.

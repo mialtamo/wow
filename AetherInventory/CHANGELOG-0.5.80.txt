@@ -1,0 +1,1 @@
+Combat ending no longer reopens inventory from remembered bank/mail/AH state. Only a pending combat-delayed opening may retry, once, with a visible interaction window. Stale interaction state is cleared.

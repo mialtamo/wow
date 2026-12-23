@@ -1,5 +1,8 @@
 ## Interface: 16001
-## Title: Aether Hunter Tracker - Diagnostic
-## Notes: Tests minimap tracking API visibility
-## Version: 0.1.0
+## Title: MA Hunter Tracker
+## Notes: Finds matching player and NPC nameplates, highlights notable creatures, and adds waypoints when available.
+## Author: MA
+## Version: 0.2.5
+## SavedVariables: AetherHunterTrackerDB
+
 AetherHunterTracker.lua

@@ -1,0 +1,1 @@
+-- MA Inventory uses Blizzard sorting again. This legacy file is intentionally inactive.

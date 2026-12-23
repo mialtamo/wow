@@ -1,0 +1,5 @@
+MAUF 0.1.43 - Multiple maintained buffs per party member
+Right-click any buff badge and toggle multiple [x] selections; close the menu when done.
+Each selected buff has its own status and left-click refresh action.
+Assignments migrate automatically from the old single-buff format.
+Buttons remain within the party row and only selected rows are visible outside preview.

@@ -1,0 +1,8 @@
+MAUF 0.1.41 - Party buff maintenance
+Right-click the badge to the LEFT of a party frame to assign one learned buff.
+Left-click casts it directly on that party member without changing your target.
+Red flashing: missing. Yellow pulsing: 60 seconds or less. Green: active.
+Gray: unassigned, offline/dead, unavailable data, or assignment pending after combat.
+Assignments are saved by member GUID. Any equivalent buff from any caster counts.
+Only public aura data is interpreted. Restricted expiry data cannot produce a reliable countdown.
+Range, reagents, mana, cooldowns and normal spell requirements still apply.

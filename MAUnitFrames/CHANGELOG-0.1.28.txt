@@ -1,0 +1,1 @@
+Blue pulsing border for assigned party healers below 30% mana. Red low-health alert takes priority. Party preview 3 demonstrates low mana. Uses native curves for restricted combat values.

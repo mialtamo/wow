@@ -1,0 +1,1 @@
+Click-ability button is now securely visible only for living attackable enemies. Friendly and non-attackable player frames no longer show the offensive ability prompt. Ordinary cast displays remain independent.

@@ -1,0 +1,1 @@
+Show native PvP countdown on your own PvP badge when an active timer is available. Other players never receive an estimated timer.

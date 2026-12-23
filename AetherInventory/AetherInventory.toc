@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: MA Inventory |cffcfa8ff(0.5.101)|r
+## Notes: Ornate interactive character and physical-bag inventory for WoW Forever.
+## Author: OpenAI, original fan addon
+## Version: 0.5.101
+## SavedVariables: AetherInventoryDB
+## IconTexture: Interface\Icons\INV_Misc_Bag_08
+Data.lua
+Stats.lua
+Convenience.lua
+ItemButton.xml
+CharacterView.lua
+UI.lua
+
+ItemUseDiagnostics.lua
+
+JunkDeletion.lua

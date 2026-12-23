@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: MA Maps |cffcfa8ff(0.1.11)|r
+## Notes: Native-resolution map reveal, service atlas and travel markers for WoW Forever.
+## Author: MA
+## Version: 0.1.11
+## SavedVariables: MAMapsDB
+## OptionalDeps: HighFidelityWorldMap, QuestieDB, Questie, TomTom
+## IconTexture: Interface\Icons\INV_Misc_Map_01
+RevealData.lua
+TravelData.lua
+Data.lua
+Map.lua
+Terrain.lua
+Pins.xml
+UI.lua
+Core.lua

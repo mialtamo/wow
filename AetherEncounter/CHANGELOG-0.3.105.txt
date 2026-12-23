@@ -1,0 +1,1 @@
+Player PvP badges added to Fancy and Simplified 1-3, plus MA Encounter player/target panels. Red for attackable flagged players, blue friendly flags, orange FFA, gold unknown disposition. No badge when flag data is unavailable.

@@ -1,0 +1,1 @@
+Party members now have attached pet name/health bars. Left-click securely targets the pet, including during combat. Native unit watch hides absent pets; preview shows sample pets.

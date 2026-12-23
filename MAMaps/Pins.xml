@@ -1,0 +1,4 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+ <Frame name="MAMapsRevealPinTemplate" virtual="true" enableMouse="false"/>
+ <Button name="MAMapsServicePinTemplate" virtual="true" enableMouse="true"/>
+</Ui>

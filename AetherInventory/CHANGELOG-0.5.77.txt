@@ -1,0 +1,1 @@
+Gear tab transitions are queued during combat so protected equipment slots cannot bleed through other pages. Non-Gear pages may still switch. Pending selection applies after combat; choosing another tab replaces it.

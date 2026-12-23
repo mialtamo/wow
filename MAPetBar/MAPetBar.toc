@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: MA Pet Bar
+## Notes: Optional expanded pet action bar. /mapet on, off, unlock, lock.
+## Author: MA
+## Version: 0.1.46
+## SavedVariables: MAPetBarDB
+Core.lua

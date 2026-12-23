@@ -1,9 +1,9 @@
 # Development handoff
 
-Updated 2026-11-30.
+The [project directory](README.md#project-directory) lists all 12 imported MA add-ons. Each folder includes the files used by the game and keeps its release version. MA Unit Frames uses the installable folder name `MAUnitFrames`.
 
-AetherHunterTracker: diagnostic phase. Test whether minimap hover tooltip names and tracking dot positions are exposed by the client. Desired table: name, TomTom coordinates, yards, rare/named targets larger bold red, 500 ms refresh. Never invent coordinates or bypass protected values. In-game verification pending.
+MA Hunter Tracker now uses visible units, including matching players and NPCs. Keep waypoints conditional on available coordinates and respect protected values.
 
-AetherEncounter, MAUF and AetherInventory: existing source not yet imported. Preserve existing versions when importing.
+The MA Unit Frames 0.1.56 hawk refresh and dismissal checks passed in a simulated client. Live combat verification is still pending.
 
 Update this file and addon changelogs after each development change.

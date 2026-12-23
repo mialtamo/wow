@@ -1,0 +1,1 @@
+Main Gear summary now has native stat hover tooltips. Primary attribute bonus colors use positive/negative modifiers in both Gear and Stats. Health/mana colors reflect stamina/intellect modifiers; restricted values remain directly formatted.

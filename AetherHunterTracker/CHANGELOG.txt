@@ -1,0 +1,32 @@
+0.2.5: Adds Demons, Dragonkin, Elementals, Giants and Hidden detection. Hidden mode lists visible candidates only and does not claim to detect undiscovered stealth.
+0.2.4: Track live nameplate unit tokens, discover existing plates, accept numeric tracking/unit flags, and provide NPC/type diagnostics through /aht status.
+0.2.3
+- Include players in matching tracking categories; label player and NPC rows.
+- Skip yourself, handle unreadable unit values safely, and fix equal-distance sorting.
+- Update display branding to MA.
+
+0.2.2
+-----
+- Make active tracking detection handle both Forever's structured API and the older multiple-return API.
+- Detect Beast, Humanoid, and Undead tracking by spell ID as well as localized spell name.
+- Include the current target and mouseover in matches, and add /aht status diagnostics.
+- Show a helpful empty-list message when tracking is inactive or no matching NPC is currently visible.
+
+0.2.1
+-----
+- Fixed the distance API call to use its one-unit argument and validate its result.
+- Stops showing zero yards for NPCs when the client says the distance is unchecked.
+
+0.2.0
+-----
+- Added saved panel resizing and opacity controls.
+- Added a minimal display mode without the decorative frame and title header.
+- Scans matching NPC nameplates, excluding player characters.
+- Highlights rare, elite, and boss classifications.
+
+0.1.0
+-----
+- First release of Aether Hunter Tracker.
+- Detects active Beast, Humanoid, and Undead tracking.
+- Lists matching visible nameplate creatures and attempts a native map waypoint on click.
+- Adds a movable, saved purple-and-gold tracker window.

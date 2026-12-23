@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: MA Quest Cleanup
+## Notes: Review and abandon gray or green quests.
+## Author: MA
+## Version: 0.1.0
+## SavedVariablesPerCharacter: MAQuestCleanupDB
+Core.lua

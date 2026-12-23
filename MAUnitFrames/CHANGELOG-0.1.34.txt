@@ -1,0 +1,1 @@
+Refresh aura ownership on target, focus, target-of-target, pet and roster changes. Disable native edit-mode sample aura data on live frames.

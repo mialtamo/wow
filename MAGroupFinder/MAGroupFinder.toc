@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: MA Group Finder
+## Notes: Class and level details for WoW Forever group listings and member tooltips.
+## Author: MA
+## Version: 0.1.0
+## SavedVariables: MAGroupFinderDB
+Core.lua

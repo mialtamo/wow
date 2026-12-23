@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: MA Loot
+## Notes: Closes empty loot windows after checking the game loot count.
+## Author: MA
+## Version: 0.1.0
+## SavedVariables: MALootDB
+Core.lua

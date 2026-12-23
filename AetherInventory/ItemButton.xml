@@ -1,0 +1,4 @@
+<Ui>
+  <!-- Preserve Blizzard's native container click, use, vendor, and drag behavior. -->
+  <ItemButton name="AetherInventoryLiveItemButtonTemplate" virtual="true" inherits="ContainerFrameItemButtonTemplate"/>
+</Ui>

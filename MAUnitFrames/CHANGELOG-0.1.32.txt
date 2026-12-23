@@ -1,0 +1,1 @@
+Fixed ability label rendering behind the button background. Label now has a separate higher display layer and an opaque dark button background.

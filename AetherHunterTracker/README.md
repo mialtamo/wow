@@ -1,3 +1,7 @@
-# Aether Hunter Tracker
+# MA Hunter Tracker
 
-Version 0.1.0 diagnostic build. Copy this folder into Interface/AddOns. Enable Track Beasts, type `/aht hover`, then hover over a tracking dot for four seconds. Copy the report and share it for analysis. `/aht` runs general diagnostics; `/aht report` reopens the report. Not yet tested in game. No live target table or coordinate calculation in this version.
+Copy the `AetherHunterTracker` folder into `Interface/AddOns`. Activate a hunter tracking ability and type `/aht` to open the tracker. Use `/aht status` to check what the client is reporting.
+
+The tracker lists matching players and NPCs the client makes visible. Click a result to set a waypoint when its position is available. Track Hidden can only show candidates the game has revealed.
+
+See the [manifest](AetherHunterTracker.toc) for the current version and the [changelog](CHANGELOG.txt) for tracking categories and earlier changes.

@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: MA DPS
+## Notes: MA combat meters, spell breakdowns, comparisons and customizable windows for Forever.
+## Version: 0.1.7
+## SavedVariablesPerCharacter: MADPSDB
+Data.lua
+UI.lua
+Core.lua

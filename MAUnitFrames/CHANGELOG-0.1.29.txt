@@ -1,0 +1,1 @@
+Low-mana blue pulse now applies to all party members with mana, regardless of assigned role. Below 30% threshold and red low-health priority unchanged.

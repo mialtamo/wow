@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: MA Vendor
+## Notes: Search and sort merchant stock. /mavendor
+## Version: 0.1.0
+## Author: MA
+Core.lua
