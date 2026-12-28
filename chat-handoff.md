@@ -10,7 +10,7 @@ Paste this into the new chat and add your request at the end.
 
 Use the latest code on `main` or the specific work branch named in the request. The baseline link above is for comparison. In a browser-only session, open the project in GitHub and use **Go to file** or repository search to find the functions below. This repo contains the 12 installable projects. A fresh checkout and Git are enough to edit and package them. Live testing requires WoW Forever.
 
-**Current checkpoint.** The last code change was the hunter hawk timer fix in MA Unit Frames 0.1.56. Simulated checks passed. The [live test](#ma-unit-frames-and-hunter-controls) is still pending.
+**Current checkpoint.** [MA Hunter Tracker 0.2.6](#ma-hunter-tracker) adds optional mapped spawn sites beyond nameplate range. The simulated checks passed. Live checks are pending for the tracker and the [MA Unit Frames 0.1.56 hawk timer](#ma-unit-frames-and-hunter-controls).
 
 [Find a feature](#find-the-existing-implementation) · [Hunter and party frames](#ma-unit-frames-and-hunter-controls) · [Bags](#ma-inventory) · [Nameplates and maps](#ma-encounter-and-ma-maps) · [Build a ZIP](#edit-verify-and-package-from-a-fresh-checkout)
 
@@ -21,7 +21,7 @@ Start with the folder's **matching `.toc`** for the release version, load order,
 | If the request is about… | Start here | Keep in mind |
 | --- | --- | --- |
 | Overhead nameplates, threat, target markers, quest drops or floating damage | [MA Encounter](AetherEncounter/) · `Core.lua` has `UpdateNameplate`, `UpdateSimplePlate` and `UpdateAssistLabel`. | Check both Fancy and Simplified styles. See the layout notes below. |
-| Nearby enemies, players or tracking categories | [MA Hunter Tracker](AetherHunterTracker/AetherHunterTracker.lua) · `ActiveTracking`, `CandidateUnits`, `ScanUnits`, `SetWaypointForUnit` | `/aht status` checks inputs. Track Hidden only lists candidates exposed by the client. Only place waypoints with available coordinates. |
+| Hunter tracking, live matches or spawn waypoints | [Live tracking](AetherHunterTracker/AetherHunterTracker.lua) · `ActiveTracking`, `CandidateUnits`, `ScanUnits`, `Refresh` and [spawn scouting](AetherHunterTracker/Scouting.lua) · `Scout`, `Step`, `MarkSpawn` | Run `/aht status` with the panel open. Keep live matches separate from recorded sites. [Checks and limitations](#ma-hunter-tracker) |
 | Bags, equipment, stats, sorting, item use or the inventory opening itself | [MA Inventory](AetherInventory/) · `UI.lua` handles events, layout and interactions. `Data.lua` builds the physical bag snapshot. | Search `QueueInteractionInventory` for vendor, bank, auction, trade and mail issues. See the inventory notes below. |
 | Up/Down chat recall | [MA Chat](MAChat/Core.lua) · `remember`, `arrow`, `apply`, `scan` | Keep the draft when navigating back down. Recall must never send a message. Check `/machat debug`. |
 | Meter totals, healing, shares, breakdowns or windows | [MA DPS](MADPS/) · `Data.lua` handles sessions, `MatchHealing` and `DualShare`. `UI.lua` handles `M.Details`, `M.Layout` and `M.Refresh`. | The two share values are damage and healing. Compare `/madps preview` with `/madps live`. Unavailable values should stay distinct from zero. |
@@ -35,6 +35,15 @@ Start with the folder's **matching `.toc`** for the release version, load order,
 
 ## Changes most likely to affect another feature
 
+### MA Hunter Tracker
+
+**0.2.6** addresses the empty list seen while tracking beasts near the Marshlands in Un'Goro. WoW can draw minimap dots well beyond the units it exposes to add-ons. Preserve the two separate lists. A mapped site is a place to look and cannot confirm a live spawn. Track Hidden uses only visible candidates.
+
+- The live scanner reads nameplate events, modern and legacy plate fields, targets, focus and mouseover. It can use a readable NPC ID to recover a missing creature type. Check [CreatureTypes.lua](AetherHunterTracker/CreatureTypes.lua) and the [source notice](AetherHunterTracker/SPAWN-DATA.md) before changing the ID list.
+- QuestieDB is optional. The first lookup builds a category index in short batches while the panel is open outside combat. Keep the manifest load order. The saved `AetherHunterTrackerDB.spawnRange` values are `minimap` (default), `300`, `600` and `off`. The list shows at most eight distinct NPC IDs with the nearest recorded point for each.
+- Local simulations covered all eight modes, legacy and current nameplates, restricted fields, missing QuestieDB, combat deferral, changing zones and range, and waypoint placement. At map 1449, 60.0, 55.5 with a simulated 200-yard radius, the installed QuestieDB 1.1.17 records yielded four beast types with zero live matches. Venomhide Ravasaur pointed to 62.7, 53.3. Real results vary with position, zoom and database version.
+- **In-game check** — With QuestieDB enabled, use `/reload`, activate Track Beasts, then open `/aht show` outside combat. Verify that Possible Spawns appears before a nameplate does, a site sets the expected waypoint, and targeting a beast updates the live count. Cycle **Options → Spawn sites** through all four modes. Check Track Hidden and confirm live tracking still works with QuestieDB disabled. For an empty list, run `/aht status` with the panel open and check the map, radius and mapped count.
+
 ### MA Unit Frames and hunter controls
 
 - In [Core.lua](MAUnitFrames/Core.lua), check `bindHeal`, `bindCast`, `addPartyPet`, `updatePartyGlow` and `updatePartyManaGlow` before adding click targets or indicators. A low-mana glow belongs only on active mana users. Test a warrior and a druid in Cat Form.
@@ -43,7 +52,7 @@ Start with the folder's **matching `.toc`** for the release version, load order,
 - [Hawks.lua](MAUnitFrames/Hawks.lua) owns the two hunter timers. `sync` tracks summon slots. `attach` and `release` temporarily position Blizzard's own right-click buttons. `deadline` and `reconcile` combine game timing with the 18-second cast estimate. Keep estimated rows without a verified button display-only.
 - In MA Pet Bar, preserve the user’s three rows of ten, custom order and hidden icons across pet changes and reloads. Check the recovery buttons with no pet, Mend Pet range and map layering. Test Bite on a native slot and an extra slot, including cooldown sweep and a single right-click autocast toggle. Use `/mapet bite` and `/mapet mountcheck`.
 
-**Last change to verify in game — MA Unit Frames 0.1.56**
+**Pending live check — MA Unit Frames 0.1.56**
 
 The 0.1.55 handler ignored a successful Summon Hawk cast once either row had a slot. Stale or restricted timing then left the previous countdown running. Version 0.1.56 refreshes the oldest timer on a recast at capacity and reconciles the result with later slot updates. The original local simulation passed. Its harness is outside this repo.
 

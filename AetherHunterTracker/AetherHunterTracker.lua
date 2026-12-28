@@ -1,7 +1,12 @@
-local ADDON_NAME = ...
+local ADDON_NAME, Tracker = ...
+Tracker = Tracker or {}
+local referenceType = {}
+for category, ids in pairs(Tracker.ids or {}) do
+    for _, id in ipairs(ids) do referenceType[id] = category end
+end
 local AHT = CreateFrame("Frame", "AetherHunterTrackerFrame", UIParent)
 local UPDATE_INTERVAL = 0.8
-local MAX_NAMEPLATES = 40
+local MAX_LIVE, MAX_SITES = 40, 8
 local plateUnits = {}
 local scanInfo = {}
 
@@ -41,33 +46,40 @@ local refreshElapsed = 0
 local lastKey = nil
 local settingsPanel
 
+local function Public(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    if type(value) == "table" and issecrettable and issecrettable(value) then return nil end
+    return value
+end
+
 local function SafeCall(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b, c, d = pcall(fn, ...)
-    if ok then
-        if type(issecretvalue)=="function" then
-            if issecretvalue(a) then a=nil end
-            if issecretvalue(b) then b=nil end
-            if issecretvalue(c) then c=nil end
-            if issecretvalue(d) then d=nil end
-        end
-        return a, b, c, d
-    end
+    if ok then return Public(a), Public(b), Public(c), Public(d) end
     return nil
 end
 
 local function IsTrue(value) return value == true or value == 1 end
+
+local function PlateToken(plate)
+    if not Public(plate) or (plate.IsForbidden and plate:IsForbidden()) then return end
+    local frame = Public(plate.UnitFrame)
+    return SafeCall(plate.GetUnit, plate) or Public(plate.unitToken) or Public(plate.namePlateUnitToken)
+        or (frame and Public(frame.unit))
+end
 
 local function CandidateUnits()
     local units, seen = {}, {}
     local function add(unit)
         if type(unit)=="string" and not seen[unit] then seen[unit]=true;units[#units+1]=unit end
     end
-    add("target");add("mouseover")
+    add("target"); add("mouseover"); add("focus")
+    add("softenemy"); add("softfriend"); add("softinteract")
+    add("pettarget"); add("targettarget"); add("focustarget")
     for unit in pairs(plateUnits) do add(unit) end
     local plates = C_NamePlate and SafeCall(C_NamePlate.GetNamePlates)
     if type(plates)=="table" then
-        for _,plate in pairs(plates) do add(SafeCall(function()return plate.namePlateUnitToken end)) end
+        for _,plate in pairs(plates) do add(SafeCall(PlateToken, plate)) end
     end
     -- Recover already visible plates after reload, before their add events arrive.
     for index=1,200 do add("nameplate"..index) end
@@ -106,12 +118,12 @@ local function ActiveTracking()
         -- return the original multiple-value signature. Read both safely.
         local ok, info, texture, isActive, trackingType, subType, spellID = pcall(getInfo, index)
         if ok then
+            info, isActive, spellID = Public(info), Public(isActive), Public(spellID)
             local name
             if type(info) == "table" then
-                name = info.name
-                isActive = info.active
-                spellID = info.spellID
-                trackingType = info.type
+                name = Public(info.name)
+                isActive = Public(info.active)
+                spellID = Public(info.spellID)
             elseif type(info) == "string" then
                 name = info
             end
@@ -150,7 +162,7 @@ local function DistanceFromPlayer(unit)
         -- and produces the misleading zero that prompted this fix. The API
         -- only reports valid values for group members; NPCs return unchecked.
         local ok, distance = pcall(function()
-            local squared, checked = UnitDistanceSquared(unit)
+            local squared, checked = SafeCall(UnitDistanceSquared, unit)
             if type(squared) == "number" and type(checked) == "boolean" and checked and squared >= 0 then
                 return math.sqrt(squared)
             end
@@ -162,43 +174,54 @@ end
 
 local function ScanUnits(active)
     local found, seen = {}, {}
-    scanInfo={exists=0,npcs=0,unknownType=0,unknownName=0}
+    scanInfo = {exists=0, plates=0, npcs=0, unknownType=0, unknownName=0, fromID=0}
     if not next(active) then return found end
-
-    local units = CandidateUnits()
-    for _, unit in ipairs(units) do
+    for _, unit in ipairs(CandidateUnits()) do
         local exists = IsTrue(SafeCall(UnitExists, unit))
-        local isPlayer = IsTrue(SafeCall(UnitIsPlayer, unit))
-        if exists and not IsTrue(SafeCall(UnitIsUnit, unit, "player")) then
-            scanInfo.exists=scanInfo.exists+1
-            if not isPlayer then scanInfo.npcs=scanInfo.npcs+1 end
+        if exists and not IsTrue(SafeCall(UnitIsUnit, unit, "player"))
+            and not IsTrue(SafeCall(UnitIsDeadOrGhost, unit)) then
+            local isPlayer = IsTrue(SafeCall(UnitIsPlayer, unit))
+            scanInfo.exists = scanInfo.exists + 1
+            if unit:match("^nameplate%d+$") then scanInfo.plates = scanInfo.plates + 1 end
+            if not isPlayer then scanInfo.npcs = scanInfo.npcs + 1 end
+            local guid = SafeCall(UnitGUID, unit)
             local category = CategoryFromCreature(unit)
             if not category and isPlayer then category = "Humanoid" end
-            if not category then scanInfo.unknownType=scanInfo.unknownType+1 end
-            local hiddenCandidate=active.Hidden and IsTrue(SafeCall(UnitIsVisible,unit))
-            if (category and category~="Hidden" and active[category]) or hiddenCandidate then
+            if not category and not isPlayer then
+                local id = SafeCall(UnitCreatureID, unit)
+                if not id and type(guid) == "string" then
+                    local npcID = guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+                    id = tonumber(npcID)
+                end
+                category = referenceType[id]
+                if category then scanInfo.fromID = scanInfo.fromID + 1 end
+            end
+            if not category then scanInfo.unknownType = scanInfo.unknownType + 1 end
+            local hiddenCandidate = active.Hidden and IsTrue(SafeCall(UnitIsVisible, unit))
+            if (category and category ~= "Hidden" and active[category]) or hiddenCandidate then
                 local name = SafeCall(UnitName, unit)
-                if type(name)~="string" or name=="" then scanInfo.unknownName=scanInfo.unknownName+1 end
-                if type(name) == "string" and name ~= "" then
-                    local guid = SafeCall(UnitGUID, unit) or (name .. ":" .. unit)
-                    if not seen[guid] then
-                        seen[guid] = true
-                        found[#found + 1] = {
-                            unit = unit,
-                            guid = guid,
-                            name = name,
-                            category = category or "Unknown type",
-                            isPlayer = isPlayer,
-                            distance = DistanceFromPlayer(unit),
-                            classification = SafeCall(UnitClassification, unit),
-                            isQuestBoss = SafeCall(UnitIsQuestBoss, unit) == true,
-                        }
+                if type(name) ~= "string" or name == "" then
+                    scanInfo.unknownName = scanInfo.unknownName + 1
+                    name = (category or "Unit") .. " (name unavailable)"
+                end
+                local duplicate = guid and seen[guid]
+                if not duplicate and not guid then
+                    for _, other in ipairs(found) do
+                        if IsTrue(SafeCall(UnitIsUnit, unit, other.unit)) then duplicate = true; break end
                     end
+                end
+                if not duplicate then
+                    if guid then seen[guid] = true end
+                    found[#found+1] = {
+                        unit=unit, guid=guid or (name..":"..unit), name=name,
+                        category=category or "Unknown type", isPlayer=isPlayer,
+                        distance=DistanceFromPlayer(unit), classification=SafeCall(UnitClassification, unit),
+                        isQuestBoss=IsTrue(SafeCall(UnitIsQuestBoss, unit)),
+                    }
                 end
             end
         end
     end
-
     table.sort(found, function(a, b)
         if a.distance and b.distance and a.distance ~= b.distance then return a.distance < b.distance end
         if a.distance ~= nil and b.distance == nil then return true end
@@ -348,6 +371,15 @@ local function CreatureBadge(creature)
     return ClassificationLabel(creature.classification)
 end
 
+local Refresh
+local ranges = { "minimap", "300", "600", "off" }
+local function RangeLabel()
+    local range = db and db.spawnRange or "minimap"
+    if range == "off" then return "Spawn sites: Off" end
+    if range == "minimap" then return "Spawn sites: Minimap" end
+    return "Spawn sites: " .. range .. " yd"
+end
+
 local function MakePanel()
     local panel = AHT
     panel:SetSize(350, 390)
@@ -424,7 +456,14 @@ local function MakePanel()
     optionsButton:SetPoint("RIGHT", minimalButton, "LEFT", -3, 0)
     optionsButton:SetText("Options")
     optionsButton:SetScript("OnClick", function()
-        if settingsPanel:IsShown() then settingsPanel:Hide() else settingsPanel:Show() end
+        if settingsPanel:IsShown() then settingsPanel:Hide(); return end
+        settingsPanel:ClearAllPoints()
+        if (panel:GetLeft() or 0) < settingsPanel:GetWidth() + 6 then
+            settingsPanel:SetPoint("TOPLEFT", panel, "TOPRIGHT", 6, 0)
+        else
+            settingsPanel:SetPoint("TOPRIGHT", panel, "TOPLEFT", -6, 0)
+        end
+        settingsPanel:Show()
     end)
 
     panel.status = StyledText(panel, "", 12, { 0.84, 0.78, 0.94 })
@@ -433,11 +472,11 @@ local function MakePanel()
     panel.status:SetJustifyH("LEFT")
     panel.status:SetHeight(42)
 
-    local subhead = StyledText(panel, "VISIBLE TRACKS", 12, { 0.25, 1, 0.88 })
+    local subhead = StyledText(panel, "LIVE TRACKS", 12, { 0.25, 1, 0.88 })
     subhead:SetPoint("TOPLEFT", 19, -99)
     panel.subhead = subhead
 
-    local help = StyledText(panel, "Click a creature to place a map waypoint", 10, { 0.77, 0.68, 0.88 })
+    local help = StyledText(panel, "Click a row for a waypoint", 10, { 0.77, 0.68, 0.88 })
     help:SetPoint("TOPRIGHT", -18, -99)
     panel.help = help
 
@@ -451,15 +490,21 @@ local function MakePanel()
     panel.scroll = scroll
 
     local emptyMessage = StyledText(content, "", 12, { 0.84, 0.78, 0.94 })
-    emptyMessage:SetPoint("TOPLEFT", 10, -12)
-    emptyMessage:SetWidth(260)
-    emptyMessage:SetHeight(100)
+    emptyMessage:SetPoint("TOPLEFT", 8, -3)
+    emptyMessage:SetPoint("TOPRIGHT", -4, -3)
+    emptyMessage:SetHeight(90)
     emptyMessage:SetJustifyH("LEFT")
     emptyMessage:SetJustifyV("TOP")
     emptyMessage:SetWordWrap(true)
     panel.emptyMessage = emptyMessage
 
-    for i = 1, MAX_NAMEPLATES do
+    panel.siteTitle = StyledText(content, "", 12, {1, .82, .38})
+    panel.siteHelp = StyledText(content, "", 10, {.92, .85, .7})
+    panel.siteHelp:SetJustifyH("LEFT")
+    panel.siteHelp:SetWordWrap(true)
+    panel.siteTitle:Hide()
+    panel.siteHelp:Hide()
+    for i = 1, MAX_LIVE + MAX_SITES do
         local row = CreateFrame("Button", nil, content)
         row:SetSize(285, 27)
         row:SetPoint("TOPLEFT", 0, -(i - 1) * 29)
@@ -471,13 +516,21 @@ local function MakePanel()
         end
         row.name = StyledText(row, "", 13, { 1, 0.94, 0.82 })
         row.name:SetPoint("LEFT", 8, 0)
+        row.name:SetWordWrap(false)
+        row.name:SetJustifyH("LEFT")
         row.category = StyledText(row, "", 10, { 0.38, 1, 0.83 })
         row.category:SetPoint("RIGHT", -8, 0)
         row.badge = StyledText(row, "", 10, { 1, 0.62, 0.22 })
         row.badge:SetPoint("RIGHT", row.category, "LEFT", -10, 0)
+        row.name:SetPoint("RIGHT", row.badge, "LEFT", -3, 0)
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
         row:SetScript("OnClick", function(self)
-            if not self.unit or not UnitExists(self.unit) then
+            if self.site then
+                print("|cffffd58aMA Hunter Tracker|r  " .. Tracker.MarkSpawn(self.site))
+                return
+            end
+            local current = self.unit and SafeCall(UnitGUID, self.unit)
+            if not self.unit or not IsTrue(SafeCall(UnitExists, self.unit)) or (current and current ~= self.guid) then
                 panel.status:SetText("That creature is no longer visible. The list will refresh.")
                 return
             end
@@ -504,8 +557,8 @@ local function MakePanel()
     end)
 
     settingsPanel = CreateFrame("Frame", "AetherHunterTrackerSettings", panel, "BackdropTemplate")
-    settingsPanel:SetSize(228, 126)
-    settingsPanel:SetPoint("TOPRIGHT", panel, "TOPLEFT", -6, 0)
+    settingsPanel:SetSize(228, 154)
+    settingsPanel:SetClampedToScreen(true)
     settingsPanel:SetFrameStrata("TOOLTIP")
     settingsPanel:SetBackdrop({
         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -550,11 +603,27 @@ local function MakePanel()
         end
     end)
     panel.opacitySlider = opacitySlider
+    local rangeButton = CreateFrame("Button", nil, settingsPanel, "UIPanelButtonTemplate")
+    rangeButton:SetSize(190, 24)
+    rangeButton:SetPoint("TOPLEFT", 14, -114)
+    rangeButton:SetText(RangeLabel())
+    rangeButton:SetScript("OnClick", function(self)
+        for i, value in ipairs(ranges) do
+            if value == (db.spawnRange or "minimap") then
+                db.spawnRange = ranges[i % #ranges + 1]
+                break
+            end
+        end
+        self:SetText(RangeLabel())
+        Refresh()
+    end)
+    panel.rangeButton = rangeButton
     settingsPanel:Hide()
 
     panel:SetScript("OnSizeChanged", function(self, width)
         local contentWidth = math.max(240, width - 65)
         content:SetWidth(contentWidth)
+        lastKey = nil
         for _, row in ipairs(rows) do row:SetWidth(contentWidth) end
     end)
 end
@@ -573,53 +642,97 @@ local function ActiveTrackingSummary(active)
     return "Tracking: " .. table.concat(names, ", ")
 end
 
-local function Refresh()
+local function EmptyHint(active)
+    if not next(active) then return "Choose a hunter tracking ability from the minimap." end
+    if active.Hidden then return "Track Hidden only lists units the game reveals. No visible candidates." end
+    local enemies = SafeCall(C_CVar and C_CVar.GetCVar or GetCVar, "nameplateShowEnemies")
+    if enemies == "0" or enemies == 0 then return "Enemy nameplates are off. Turn them on to see more live matches." end
+    if scanInfo.unknownType > 0 then return "Some visible units have no readable creature type." end
+    return "Minimap dots can be beyond live nameplate range."
+end
+
+Refresh = function()
+    if not db or not AHT:IsShown() then return end
     local active = ActiveTracking()
     local creatures = ScanUnits(active)
-    local newKey = ActiveTrackingSummary(active) .. "|" .. tostring(#creatures)
-    for _, creature in ipairs(creatures) do
-        newKey = newKey .. "|" .. creature.guid .. ":" .. creature.unit .. ":" .. tostring(creature.distance and math.floor(creature.distance) or "?")
+    local sites, hint, radius, map = Tracker.Scout(active, db.spawnRange)
+    local count = math.min(#creatures, MAX_LIVE)
+    local summary = ActiveTrackingSummary(active)
+    local empty = count == 0 and EmptyHint(active) or ""
+    local key = {summary, empty, hint or "", tostring(radius), tostring(map), tostring(#creatures)}
+    for i = 1, count do
+        local c = creatures[i]
+        key[#key+1] = table.concat({c.guid, c.unit, c.name, c.category, c.classification or "",
+            tostring(c.isQuestBoss), tostring(c.distance and math.floor(c.distance + .5))}, ":")
     end
+    for _, site in ipairs(sites) do
+        key[#key+1] = table.concat({site.id, site.x, site.y, site.yards, site.direction}, ":")
+    end
+    local newKey = table.concat(key, "|")
     if newKey == lastKey then return end
     lastKey = newKey
-
     if next(active) then
-        AHT.status:SetText(ActiveTrackingSummary(active) .. (active.Hidden and "\nVisible candidates: " or "\nNearby matches: ") .. #creatures)
-    else
-        AHT.status:SetText(ActiveTrackingSummary(active))
+        local label = active.Hidden and "Visible candidates" or "Live matches"
+        local total = #creatures > count and (count .. " of " .. #creatures) or #creatures
+        summary = summary .. "\n" .. label .. ": " .. total
+        if #sites > 0 then summary = summary .. "    Mapped sites: " .. #sites end
     end
-
-    for i, row in ipairs(rows) do
-        local creature = creatures[i]
-        if creature then
-            row.unit = creature.unit
-            row.name:SetText(creature.name)
-            local label, notable = CreatureBadge(creature)
-            row.name:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", notable and 14 or 13, notable and "THICKOUTLINE" or "OUTLINE")
-            row.name:SetTextColor(notable and 1 or 1, notable and 0.62 or 0.94, notable and 0.22 or 0.82, 1)
-            row.badge:SetText(label or "")
-            row.category:SetText((creature.isPlayer and "Player / " or "NPC / ") .. creature.category .. (creature.distance and ("  " .. math.floor(creature.distance + 0.5) .. " yd") or "  range n/a"))
-            row:SetAlpha(notable and 1 or 0.88)
-            row:Show()
-        else
-            row.unit = nil
-            row.badge:SetText("")
-            row:Hide()
-        end
+    AHT.status:SetText(summary)
+    local offset = 0
+    local function display(row, top, name, badge, detail, notable, site)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -top)
+        row.name:SetText(name)
+        row.name:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", notable and 14 or 13, notable and "THICKOUTLINE" or "OUTLINE")
+        row.name:SetTextColor(1, notable and .62 or .94, notable and .22 or .82)
+        row.badge:SetText(badge or "")
+        row.category:SetText(detail)
+        if site then row.category:SetTextColor(1,.82,.38) else row.category:SetTextColor(.38,1,.83) end
+        row:SetAlpha(notable and 1 or .94)
+        row:Show()
     end
-    if #creatures == 0 then
-        if active.Hidden then
-            AHT.emptyMessage:SetText("Track Hidden is active. This list can show only units the client exposes as visible, not undiscovered stealthed enemies. Visible entries are candidates, not confirmed hidden units.")
-        elseif next(active) then
-            AHT.emptyMessage:SetText("No matching unit is available. Enable friendly/enemy nameplates, or target or mouse over a player or NPC.")
-        else
-            AHT.emptyMessage:SetText("No hunter tracking detected. Enable Beasts, Humanoids, Undead, Demons, Dragonkin, Elementals, Giants, or Hidden.")
-        end
+    for i = 1, count do
+        local c, row = creatures[i], rows[i]
+        row.unit, row.guid, row.site = c.unit, c.guid, nil
+        local badge, notable = CreatureBadge(c)
+        local detail = (c.isPlayer and "Player / " or "") .. c.category
+        if c.distance then detail = detail .. "  " .. math.floor(c.distance + .5) .. " yd" end
+        display(row, offset, c.name, badge, detail, notable)
+        offset = offset + 29
+    end
+    if count == 0 then
+        AHT.emptyMessage:SetText(empty)
         AHT.emptyMessage:Show()
+        offset = math.max(24, AHT.emptyMessage:GetStringHeight() + 10)
     else
         AHT.emptyMessage:Hide()
     end
-    AHT.content:SetHeight(#creatures > 0 and (#creatures * 29) or 60)
+    AHT.siteTitle:Hide()
+    AHT.siteHelp:Hide()
+    if #sites > 0 or hint then
+        AHT.siteTitle:ClearAllPoints()
+        AHT.siteTitle:SetPoint("TOPLEFT", 8, -offset-6)
+        AHT.siteTitle:SetText("POSSIBLE SPAWNS" .. (radius and ("  ·  " .. radius .. " yd") or ""))
+        AHT.siteTitle:Show()
+        AHT.siteHelp:ClearAllPoints()
+        AHT.siteHelp:SetPoint("TOPLEFT", 8, -offset-23)
+        AHT.siteHelp:SetPoint("TOPRIGHT", -3, -offset-23)
+        AHT.siteHelp:SetText(#sites > 0 and "Recorded sites. Creatures may be absent." or hint)
+        AHT.siteHelp:Show()
+        offset = offset + 30 + AHT.siteHelp:GetStringHeight()
+    end
+    for i, site in ipairs(sites) do
+        local row = rows[count+i]
+        row.unit, row.guid, row.site = nil, nil, site
+        display(row, offset, site.name, nil, ("~%d yd %s"):format(site.yards, site.direction), false, true)
+        offset = offset + 29
+    end
+    for i = count + #sites + 1, #rows do
+        local row = rows[i]
+        row.unit, row.guid, row.site = nil, nil, nil
+        row:Hide()
+    end
+    AHT.content:SetHeight(math.max(offset, 1))
 end
 
 local function Toggle()
@@ -638,10 +751,12 @@ SlashCmdList.AETHERHUNTERTRACKER = function(message)
         local active = ActiveTracking()
         local summary = ActiveTrackingSummary(active)
         local matches = ScanUnits(active)
-        print("MA Hunter Tracker 0.2.5: " .. summary .. "; visible matches: " .. #matches)
-        print("MA Hunter Tracker: available unit tokens="..scanInfo.exists.."; NPC tokens="..scanInfo.npcs.."; unavailable creature types="..scanInfo.unknownType.."; unavailable matching names="..scanInfo.unknownName)
+        print("MA Hunter Tracker 0.2.6: " .. summary .. "; visible matches: " .. #matches)
+        print("MA Hunter Tracker: available unit tokens="..scanInfo.exists.."; nameplates="..scanInfo.plates.."; NPC tokens="..scanInfo.npcs.."; types from ID="..scanInfo.fromID.."; unavailable creature types="..scanInfo.unknownType.."; unavailable matching names="..scanInfo.unknownName)
         print("MA Hunter Tracker: enemy nameplates="..tostring(SafeCall(GetCVar,"nameplateShowEnemies")).."; friendly nameplates="..tostring(SafeCall(GetCVar,"nameplateShowFriends")))
         print("MA Hunter Tracker: target creature type="..tostring(SafeCall(UnitCreatureType,"target")))
+        local sites, reason, radius, map = Tracker.Scout(active, db and db.spawnRange)
+        print("MA Hunter Tracker: mapped types=" .. #sites .. "; map=" .. tostring(map) .. "; radius=" .. tostring(radius) .. "; " .. (reason or RangeLabel()))
     elseif command == "minimal" then
         db.minimal = not db.minimal
         ApplyAppearance()
@@ -667,14 +782,20 @@ AHT:RegisterEvent("MINIMAP_UPDATE_TRACKING")
 AHT:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 AHT:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 AHT:RegisterEvent("PLAYER_TARGET_CHANGED")
+AHT:RegisterEvent("PLAYER_FOCUS_CHANGED")
+AHT:RegisterEvent("MINIMAP_UPDATE_ZOOM")
+AHT:RegisterEvent("UNIT_TARGET")
 AHT:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
 AHT:SetScript("OnEvent", function(self, event, unit)
+    unit = Public(unit)
+    if event == "UNIT_TARGET" and unit ~= "pet" and unit ~= "target" and unit ~= "focus" then return end
     if event=="NAME_PLATE_UNIT_ADDED" and type(unit)=="string" then plateUnits[unit]=true
-    elseif event=="NAME_PLATE_UNIT_REMOVED" then plateUnits[unit]=nil
+    elseif event=="NAME_PLATE_UNIT_REMOVED" and unit then plateUnits[unit]=nil
     elseif event=="PLAYER_ENTERING_WORLD" then wipe(plateUnits) end
     if event == "PLAYER_LOGIN" then
         AetherHunterTrackerDB = AetherHunterTrackerDB or {}
         db = AetherHunterTrackerDB
+        self.rangeButton:SetText(RangeLabel())
         self:ClearAllPoints()
         self:SetPoint(db.point or "CENTER", UIParent, db.relativePoint or "CENTER", db.x or 330, db.y or 60)
         self:SetSize(db.width or 350, db.height or 390)
@@ -685,7 +806,7 @@ AHT:SetScript("OnEvent", function(self, event, unit)
 end)
 AHT:SetScript("OnUpdate", function(_, elapsed)
     refreshElapsed = refreshElapsed + elapsed
-    if refreshElapsed >= UPDATE_INTERVAL then
+    if Tracker.Step() or refreshElapsed >= UPDATE_INTERVAL then
         refreshElapsed = 0
         Refresh()
     end

@@ -16,7 +16,7 @@ Each project below is a separate add-on. Pick the ones you want, or install all 
 | MA DPS | [MADPS](MADPS/) | 0.1.7 | `/madps` | Damage, healing and spell breakdowns |
 | MA Encounter | [AetherEncounter](AetherEncounter/) | 0.3.140 | `/ae` | Nameplates, quest objectives and combat text |
 | MA Group Finder | [MAGroupFinder](MAGroupFinder/) | 0.1.0 | `/malfg` | Class and level details in group listings |
-| MA Hunter Tracker | [AetherHunterTracker](AetherHunterTracker/) | 0.2.5 | `/aht` | Hunter tracking results and waypoints |
+| MA Hunter Tracker | [AetherHunterTracker](AetherHunterTracker/) | 0.2.6 | `/aht` | Live matches and optional QuestieDB spawn waypoints |
 | MA Inventory | [AetherInventory](AetherInventory/) | 0.5.101 | `/ai` | Character equipment, stats, bag filters and sorting |
 | MA Loot | [MALoot](MALoot/) | 0.1.0 | `/maloot` | Close empty loot windows |
 | MA Maps | [MAMaps](MAMaps/) | 0.1.11 | `/mamaps` | Map reveal, services and travel markers |
@@ -25,4 +25,4 @@ Each project below is a separate add-on. Pick the ones you want, or install all 
 | MA Unit Frames | [MAUnitFrames](MAUnitFrames/) | 0.1.56 | `/mauf` | Player, target, pet and party frames |
 | MA Vendor | [MAVendor](MAVendor/) | 0.1.0 | `/mavendor` | Search and sort vendor stock |
 
-MA Encounter, MA Hunter Tracker and MA Inventory retain their original folder names for compatibility. The `.toc` file in each folder lists its version and dependencies. See the [MA Maps credits](MAMaps/CREDITS.md) and [MA Encounter skinning data notice](AetherEncounter/SKINNING-DATA-NOTICE.md) for bundled data sources and licenses.
+MA Encounter, MA Hunter Tracker and MA Inventory retain their original folder names for compatibility. The `.toc` file in each folder lists its version and dependencies. See the [MA Maps credits](MAMaps/CREDITS.md), [MA Hunter Tracker data notes](AetherHunterTracker/SPAWN-DATA.md) and [MA Encounter skinning data notice](AetherEncounter/SKINNING-DATA-NOTICE.md) for bundled data sources and licenses.

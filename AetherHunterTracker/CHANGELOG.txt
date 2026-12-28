@@ -1,3 +1,9 @@
+0.2.6
+- Add Possible Spawns with map waypoints, approximate distance and direction from optional QuestieDB records.
+- Show separate live and mapped counts. Options lets you follow minimap zoom, choose 300 or 600 yards, or turn off mapped sites.
+- Recognize more live units from current nameplates, focus, soft targets and pet targets. Use public NPC IDs when the creature type is unavailable.
+- Keep Track Hidden limited to visible candidates and keep Options on screen when the tracker is near the left edge.
+
 0.2.5: Adds Demons, Dragonkin, Elementals, Giants and Hidden detection. Hidden mode lists visible candidates only and does not claim to detect undiscovered stealth.
 0.2.4: Track live nameplate unit tokens, discover existing plates, accept numeric tracking/unit flags, and provide NPC/type diagnostics through /aht status.
 0.2.3

@@ -1,46 +1,25 @@
-Aether Hunter Tracker 0.2.2
-============================
+MA Hunter Tracker 0.2.6
 
-WHAT IT DOES
-------------
-Shows nearby NPCs (including neutral and hostile creatures) whose type matches
-your active Hunter tracking: Beasts, Humanoids, and Undead. Player characters
-are not included. Click a listed creature to set the WoW map's native waypoint
-when the client provides its position. Rare, elite, and boss classifications
-are highlighted with bold orange text and a badge.
+Enable a hunter tracking ability, then open the tracker with /aht. For example, turn on Track Beasts and open Options > Spawn sites to look for beasts farther away.
 
-OPENING THE WINDOW
-------------------
-Type /aht or /huntertracker. Type the command again to toggle the window.
-Drag the lower-right corner to resize it. Open Options to set the panel
-opacity and switch to Minimal mode, which removes the decorative header and
-frame while keeping the tracking status and creature list. Position, size,
-opacity, and style are saved per account.
+Reading the list
 
-IMPORTANT LIMITATION
--------------------
-WoW Forever exposes which tracking ability is active, but does not expose
-the minimap's tracking blips as a list of creature names and coordinates.
-This addon therefore lists matching creatures currently available as visible
-nameplate units. Turn on enemy nameplates and bring the creature into view.
-WoW Forever's exact distance API is group-only, so enemy NPC distance is shown
-as unavailable instead of a misleading zero. The client's UnitPosition API is
-also limited to the player and group members, so clicking an NPC may not have
-a usable map position. The addon explains when it cannot place a waypoint; it
-will not invent coordinates from a tracking blip.
+- Live matches shows matching units WoW makes available through nameplates, targets and mouseover. A row can set a waypoint if the client supplies the unit's position. Rare, elite and boss units have orange badges.
+- Possible Spawns shows the closest recorded site for each of up to eight matching NPC types in your current zone. Distance and compass direction refer to that site. Click a row to set a waypoint or get map coordinates. A creature may have moved, been killed or never spawned on your layer.
+- Track Hidden lists only visible candidates the game has revealed. It never suggests spawn sites.
 
-INSTALLATION
-------------
-Extract the AetherHunterTracker folder into:
-World of Warcraft\_forever_\Interface\AddOns\
-Then enable Aether Hunter Tracker in the AddOns list or reload the UI.
+WoW Forever does not provide an add-on list of the minimap's tracking dots. A dot may appear outside live tracking range. Mapped sites can help you find a place to look even when live matches are zero.
 
-COMMANDS
---------
-/aht             Toggle the tracker
-/aht show        Open it
-/aht hide        Close it
-/aht status      Report detected tracking and visible matches
-/aht minimal     Toggle Minimal mode
-/aht opacity 65  Set panel opacity to 65 percent
-/huntertracker   Toggle the tracker
+Setup
+
+Copy AetherHunterTracker into World of Warcraft/_forever_/Interface/AddOns/. Enable QuestieDB for mapped sites. Live tracking also works on its own. For an update, use /reload.
+
+Click Options > Spawn sites to cycle through Minimap, 300 yd, 600 yd and Off. Minimap follows the minimap view radius when available and defaults to 300 yd otherwise. Leave the window open briefly outside combat for the first lookup. You can move and resize the panel. The tracker remembers the range, layout and opacity across characters.
+
+Commands
+
+- /aht or /huntertracker toggles the window. Use /aht show or /aht hide to set its state.
+- /aht status reports the version, active tracking, available units, map and spawn search.
+- /aht minimal toggles the compact view. /aht opacity 65 sets the panel to 65% opacity.
+
+See the SPAWN-DATA.md and CHANGELOG.txt.

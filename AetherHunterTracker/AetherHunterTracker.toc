@@ -1,8 +1,11 @@
 ## Interface: 16001
 ## Title: MA Hunter Tracker
-## Notes: Finds matching player and NPC nameplates, highlights notable creatures, and adds waypoints when available.
+## Notes: Live hunter tracks and optional QuestieDB spawn locations with waypoints.
 ## Author: MA
-## Version: 0.2.5
+## Version: 0.2.6
+## OptionalDeps: QuestieDB
 ## SavedVariables: AetherHunterTrackerDB
 
+CreatureTypes.lua
+Scouting.lua
 AetherHunterTracker.lua
