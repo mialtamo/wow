@@ -84,6 +84,29 @@ local function renderReveal(self,id,layerIndex)
  end end
 end
 
+-- TravelIcons.tga contains four opaque 64px tiles. Use the boarding name
+-- since the dataset shares the same description for ships and zeppelins.
+local travelTiles={
+ ["boat boarding point"]={0,"B"},
+ ["zeppelin boarding point"]={1,"Z"},
+ ["Deeprun Tram"]={3,"T"},
+}
+local liftTile={2,"L"}
+local function setTravelIcon(pin,record)
+ local tile=travelTiles[record.name] or liftTile
+ -- A readable initial under the image also covers a missing media file.
+ if not pin.travelLabel then
+  pin.travelLabel=pin:CreateFontString(nil,"BORDER","GameFontNormalSmall")
+  pin.travelLabel:SetPoint("CENTER")
+  pin.travelLabel:SetTextColor(.03,.07,.14)
+ end
+ pin.travelLabel:SetText(tile[2])
+ pin.travelLabel:Show()
+ pin.icon:SetTexture("Interface\\AddOns\\MAMaps\\TravelIcons.tga")
+ local x=tile[1]*64
+ pin.icon:SetTexCoord((x+1)/256,(x+63)/256,1/64,63/64)
+end
+
 local function setService(self,point)
  self.record=point.record
  local c=M.categoryByKey[self.record.category]
@@ -95,11 +118,18 @@ local function setService(self,point)
   self.shadow=self:CreateTexture(nil,"BACKGROUND");self.shadow:SetTexture("Interface\\Buttons\\WHITE8X8");self.shadow:SetVertexColor(.02,.02,.04,.95)
   self.shadow:SetPoint("TOPLEFT",-2,2);self.shadow:SetPoint("BOTTOMRIGHT",2,-2)
   self.rim=self:CreateTexture(nil,"BORDER");self.rim:SetAllPoints();self.rim:SetTexture("Interface\\Buttons\\WHITE8X8")
-  self.icon=self:CreateTexture(nil,"ARTWORK");self.icon:SetPoint("TOPLEFT",2,-2);self.icon:SetPoint("BOTTOMRIGHT",-2,2);self.icon:SetTexCoord(.08,.92,.08,.92)
+  self.icon=self:CreateTexture(nil,"ARTWORK");self.icon:SetPoint("TOPLEFT",2,-2);self.icon:SetPoint("BOTTOMRIGHT",-2,2)
   self:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square","ADD")
  end
  self.rim:SetVertexColor(unpack(c.color))
- self.icon:SetTexture("Interface\\Icons\\"..c.icon)
+ if self.record.category=="travel" then
+  setTravelIcon(self,self.record)
+ else
+  -- Pins are pooled. Restore the normal crop after displaying a travel tile.
+  if self.travelLabel then self.travelLabel:Hide() end
+  self.icon:SetTexture("Interface\\Icons\\"..c.icon)
+  self.icon:SetTexCoord(.08,.92,.08,.92)
+ end
 end
 
 local function enterPin(self)

@@ -2,6 +2,8 @@
 
 MA Maps code and its distributed derived travel dataset are GPL-3.0-or-later. See LICENSE.
 
+The four original transport symbols in `TravelIcons.tga` were created for MA Maps and are included under the same license.
+
 ## Map reveal
 
 RevealData.lua is OpenMap's `OpenMap/Data/Forever/Reveal.lua`, downloaded 2026-11-23 from https://github.com/openmap-world/openmap/tree/main . Generated from client build 1.60.1.70245. Copyright 2026 OpenMap contributors; MIT, included as LICENSE-OpenMap.txt.

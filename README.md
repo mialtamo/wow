@@ -19,7 +19,7 @@ Each project below is a separate add-on. Pick the ones you want, or install all 
 | MA Hunter Tracker | [AetherHunterTracker](AetherHunterTracker/) | 0.2.6 | `/aht` | Live matches and optional QuestieDB spawn waypoints |
 | MA Inventory | [AetherInventory](AetherInventory/) | 0.5.101 | `/ai` | Character equipment, stats, bag filters and sorting |
 | MA Loot | [MALoot](MALoot/) | 0.1.0 | `/maloot` | Close empty loot windows |
-| MA Maps | [MAMaps](MAMaps/) | 0.1.11 | `/mamaps` | Map reveal, services and travel markers |
+| MA Maps | [MAMaps](MAMaps/) | 0.1.12 | `/mamaps` | Map reveal, services and travel markers |
 | MA Pet Bar | [MAPetBar](MAPetBar/) | 0.1.46 | `/mapet` | Customizable pet action bar |
 | MA Quest Cleanup | [MAQuestCleanup](MAQuestCleanup/) | 0.1.0 | `/maqc` | Review and abandon gray or green quests |
 | MA Unit Frames | [MAUnitFrames](MAUnitFrames/) | 0.1.56 | `/mauf` | Player, target, pet and party frames |

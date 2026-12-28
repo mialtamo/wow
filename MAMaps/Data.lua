@@ -2,7 +2,7 @@ local _, M = ...
 M.categories = {
  {key="flight", name="Flight masters", icon="Ability_Mount_Gryphon_01", color={.3,.8,1}, flags={"FLIGHT_MASTER"}, default=true},
  {key="inn", name="Inns / hearthstones", icon="INV_Misc_Rune_01", color={1,.82,.35}, flags={"INNKEEPER"}, default=true},
- {key="travel", name="Docks / zeppelins / lifts", icon="INV_Misc_Anchor_01", color={.2,.85,.9}, default=true},
+ {key="travel", name="Docks / zeppelins / lifts", color={.2,.85,.9}, default=true},
  {key="portal", name="Portals / world connections", icon="Spell_Arcane_TeleportStormWind", color={.75,.5,1}, default=true},
  {key="trainer", name="Class / profession trainers", icon="INV_Misc_Book_09", color={.8,.55,1}, flags={"TRAINER"}, default=true},
  {key="bank", name="Banks", icon="INV_Misc_Coin_02", color={1,.8,.25}, flags={"BANKER"}, default=true},

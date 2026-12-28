@@ -1,6 +1,10 @@
-# MA Maps 0.1.11 — WoW Forever
+# MA Maps 0.1.12 — WoW Forever
 
 Open the world map and click **MA Maps** near the upper right, or type **/mamaps**.
+
+## Changes in 0.1.12
+
+The cyan travel markers now show a sailboat for docks, an airship for zeppelins, up and down arrows for lifts, and a tram for the Deeprun Tram. All four use the existing travel filter. Keep `TravelIcons.tga` in the MA Maps folder when updating. If the artwork is missing, the markers show B, Z, L or T.
 
 ## Changes in 0.1.11
 

@@ -24,7 +24,7 @@ local function install()
  SlashCmdList.MAMAPS=function(msg)
   if msg=="refresh" then M.LoadLocations();return end
   if msg=="status" then
-   print("|cffcfa8ffMA Maps 0.1.11:|r "..M.status)
+   print("|cffcfa8ffMA Maps 0.1.12:|r "..M.status)
    if M.pauseReason or not M.root or not M.root:IsShown() then
     print("MA Maps: "..(M.pauseReason or "waiting for the world map"))
     if M.lastView then print("MA Maps: Last view - "..M.lastView) end
