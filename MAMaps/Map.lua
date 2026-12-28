@@ -107,13 +107,14 @@ local function setTravelIcon(pin,record)
  pin.icon:SetTexCoord((x+1)/256,(x+63)/256,1/64,63/64)
 end
 
+local pinPriority={quest=5,dungeon=3}
 local function setService(self,point)
  self.record=point.record
  local c=M.categoryByKey[self.record.category]
  local dungeon=self.record.category=="dungeon"
  local size=M.db.pinSize+(dungeon and 2 or 0)
  self:SetSize(size,size)
- self:SetFrameLevel(M.provider.layer:GetFrameLevel()+(dungeon and 3 or 1))
+ self:SetFrameLevel(M.provider.layer:GetFrameLevel()+(pinPriority[self.record.category] or 1))
  if not self.icon then
   self.shadow=self:CreateTexture(nil,"BACKGROUND");self.shadow:SetTexture("Interface\\Buttons\\WHITE8X8");self.shadow:SetVertexColor(.02,.02,.04,.95)
   self.shadow:SetPoint("TOPLEFT",-2,2);self.shadow:SetPoint("BOTTOMRIGHT",2,-2)
@@ -250,7 +251,7 @@ local function refreshServices(self,id)
    if pin.record~=point.record then leavePin(pin) end
    setService(pin,point)
    pin.x,pin.y=point.x,point.y
-   pin:Show()
+   -- PrioritizeQuests sets visibility after positioning every matching pin.
   end
  end
  for i=count+1,#self.pins do self.pins[i]:Hide();self.pins[i].record=nil end
@@ -292,7 +293,7 @@ local function layout(self,w,h,scale,x,y,refresh)
  end
 end
 
-function M.PollMap()
+function M.PollMap(_,elapsed)
  local map=WorldMapFrame
  local viewport,canvas=view(map)
  if not viewport then M.pauseReason=canvas;M.HideOverlay();return end
@@ -327,18 +328,22 @@ function M.PollMap()
   refreshServices(self,id)
   M.UpdateStatus()
  end
- local frameScale=viewport:GetEffectiveScale()/UIParent:GetEffectiveScale()
+ local viewportScale=viewport:GetEffectiveScale()
+ local frameScale=viewportScale/UIParent:GetEffectiveScale()
  if self.frameScale~=frameScale then M.root:SetScale(frameScale);self.frameScale=frameScale end
  local alpha=map:GetGlobalAlpha()
  if self.alpha~=alpha then self.reveal:SetAlpha(alpha);self.alpha=alpha end
  layout(self,w,h,scale,viewport:GetHorizontalScroll(),viewport:GetVerticalScroll(),refresh)
+ local previousHidden=M.questHidden
+ M.PrioritizeQuests(self,map,refresh,elapsed,viewportScale)
  if not M.root:IsShown() then M.root:Show() end
- if refresh or M.lastLayer~=self.strata then
+ if refresh or M.lastLayer~=self.strata or previousHidden~=M.questHidden then
   M.lastLayer=self.strata
   M.lastView=string.format("map %d, pins %d, entrances %d, layer %s%s%s",
     id,M.visibleCount,M.visibleEntrances,self.strata,
     M.search and M.search~="" and ", search active" or "",
     M.db.categories.dungeon and "" or ", dungeon filter off")
+  if M.questHidden>0 then M.lastView=M.lastView..", "..M.questHidden.." hidden for quests" end
  end
  if M.openPending then M.openPending=nil;M.panel:Show() end
 end

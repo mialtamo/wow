@@ -1,6 +1,12 @@
-# MA Maps 0.1.12 — WoW Forever
+# MA Maps 0.1.13 — WoW Forever
 
 Open the world map and click **MA Maps** near the upper right, or type **/mamaps**.
+
+## Changes in 0.1.13
+
+Quest markers automatically take priority. MA Maps draws its own quest givers above dungeon, travel and service pins. The optional **Quest givers (all levels)** filter keeps your existing setting.
+
+MA Maps temporarily hides its own markers wherever they would cover a visible Blizzard quest pin, Questie quest icon or Shortest Path Forever quest stop. This keeps those quests clickable. Zoom in to separate nearby markers. For locations at the same coordinates, use **Browse this map** to select the covered service and set a waypoint. The command `/mamaps status` reports how many MA markers are hidden for quests.
 
 ## Changes in 0.1.12
 

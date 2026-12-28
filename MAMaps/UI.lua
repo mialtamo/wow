@@ -70,7 +70,7 @@ function M.BuildUI()
  y=y-38
  local zoom=text(content,11,{.75,.8,1});zoom:SetPoint("TOPLEFT",16,y-5)
  zoom:SetText("Extra zoom is in Terrain settings (HFWM).")
- local note=text(content,11,{.72,.7,.8});note:SetPoint("TOPLEFT",16,y-46);note:SetWidth(250);note:SetText("Each pin marks its actual location. Zoom in or filter services in crowded areas. Click a pin for details and a waypoint. Reveal does not grant exploration XP.")
+ local note=text(content,11,{.72,.7,.8});note:SetPoint("TOPLEFT",16,y-46);note:SetWidth(250);note:SetText("Quest markers take priority. Zoom in or use Browse this map to find covered locations. Click a pin for details and a waypoint. Reveal gives no exploration XP.")
  content:SetHeight(-y+110)
  M.statusText=text(p,10,{.75,.73,.85});M.statusText:SetPoint("BOTTOMLEFT",16,12);M.statusText:SetWidth(282);M.statusText:SetHeight(42);M.statusText:SetJustifyV("TOP")
  local toggle=button(M.root,"MA Maps",95,25,M.TogglePanel)
