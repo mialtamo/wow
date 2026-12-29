@@ -10,7 +10,7 @@ Paste this into the new chat and add your request at the end.
 
 Use the latest code on `main` or the specific work branch named in the request. The baseline link above is for comparison. In a browser-only session, open the project in GitHub and use **Go to file** or repository search to find the functions below. This repo contains the 12 installable projects. A fresh checkout and Git are enough to edit and package them. Live testing requires WoW Forever.
 
-**Current checkpoint.** [MA Unit Frames 0.1.57](#ma-unit-frames-and-hunter-controls) moves Cleanse Now beside each party plate and ties the click area to the matching debuff. Simulated checks passed. Live checks are pending for cleansing, hawk timers, [MA Maps 0.1.13 quest priority](#ma-encounter-and-ma-maps) and [MA Hunter Tracker 0.2.6](#ma-hunter-tracker).
+**Current checkpoint.** [MA Unit Frames 0.1.58](#ma-unit-frames-and-hunter-controls) restores a separate party spell button for Cleanse Now. Simulated checks passed. Live checks are pending for cleansing, hawk timers, [MA Maps 0.1.13 quest priority](#ma-encounter-and-ma-maps) and [MA Hunter Tracker 0.2.6](#ma-hunter-tracker).
 
 [Find a feature](#find-the-existing-implementation) · [Hunter and party frames](#ma-unit-frames-and-hunter-controls) · [Bags](#ma-inventory) · [Nameplates and maps](#ma-encounter-and-ma-maps) · [Build a ZIP](#edit-verify-and-package-from-a-fresh-checkout)
 
@@ -52,15 +52,15 @@ Start with the folder's **matching `.toc`** for the release version, load order,
 - [Hawks.lua](MAUnitFrames/Hawks.lua) owns the two hunter timers. `sync` tracks summon slots. `attach` and `release` temporarily position Blizzard's own right-click buttons. `deadline` and `reconcile` combine game timing with the 18-second cast estimate. Keep estimated rows without a verified button display-only.
 - In MA Pet Bar, preserve the user’s three rows of ten, custom order and hidden icons across pet changes and reloads. Check the recovery buttons with no pet, Mend Pet range and map layering. Test Bite on a native slot and an extra slot, including cooldown sweep and a single right-click autocast toggle. Use `/mapet bite` and `/mapet mountcheck`.
 
-**Pending live check — MA Unit Frames 0.1.57 party cleanses**
+**Pending live check — MA Unit Frames 0.1.58 party cleanses**
 
-In 0.1.56 the invisible parent button stayed active while the aura artwork disappeared. [CleanseAlerts.lua](MAUnitFrames/CleanseAlerts.lua) now puts each secure action inside a matching native `AddAuraSlot`. The slot starts hidden and handles the debuff tooltip. Leave the outer container mouse-disabled. Configure spells and positions outside combat. [Core.lua](MAUnitFrames/Core.lua) builds the party pet first so it can share the column six UI units to the right of the plate. Only learned cures reserve rows. Keep the pet position stable during aura changes.
+In 0.1.56 the invisible button stayed clickable after the artwork disappeared. In 0.1.57 a secure button nested inside a native aura slot lost clicks in game. [CleanseAlerts.lua](MAUnitFrames/CleanseAlerts.lua) now parents each secure spell button directly to the party frame. Keep the native aura display separate and mouse-disabled. Only the normal button handles clicks and spell tooltips. Each distinct cure reserves one row six UI units to the right, with the pet below.
 
-The local simulation reproduced the healthy-party click bug on 0.1.56. It passed on 0.1.57 for no cures, paladin, druid, priest, multiple ailments, combat transitions, roster changes, preview and pet spacing. The simulation cannot verify that Forever executes the visible secure button inside a restricted aura slot.
+[Core.lua](MAUnitFrames/Core.lua) calls `RefreshCleanseAlerts` during normal frame refresh. Outside lockdown it checks public slot visibility. In combat a preconfigured visibility driver keeps the buttons available. A dim spell label identifies a live action during combat or when the slot state is unavailable. Only native artwork indicates a matching debuff. The local simulation checks parentage, input, bindings, visibility transitions, grouping, preview, pet spacing and roster changes. It cannot verify an actual spell cast.
 
-1. After `/reload`, check the old and new locations for a healthy member. Clicks in blank space should reach the world or the UI behind them.
-2. In combat, hover a matching debuff and click **Cleanse Now** with an enemy targeted. Verify the correct party member receives the cast, the enemy stays targeted and the click area disappears when the debuff clears.
-3. Check two ailment types at once, a party pet's target and heal clicks, and a party member leaving. Confirm preview alerts are inert.
+1. After `/reload`, verify that blank space passes clicks through out of combat. Enter combat with a healthy member and check the dim label and hover outline.
+2. With an enemy targeted, left-click a bright **Cleanse Now**. Verify the party member receives the spell and the target stays unchanged. After the last matching debuff clears, expect the dim button until combat and restrictions end.
+3. Check paladin Cleanse with multiple ailments, separate druid cures, a party pet's target and heal clicks, and a member leaving. Confirm preview alerts are inert.
 
 **Pending live check — MA Unit Frames 0.1.56 hawk timers**
 
@@ -109,7 +109,7 @@ git log -5 --oneline -- MAUnitFrames/Hawks.lua
 5. **Make a ZIP from a commit.** The command below packages only the committed files in one project. Substitute the correct folder and version. Uncommitted edits are excluded.
 
 ```sh
-git archive --format=zip --output=../MAUnitFrames-0.1.57.zip HEAD MAUnitFrames/
+git archive --format=zip --output=../MAUnitFrames-0.1.58.zip HEAD MAUnitFrames/
 ```
 
 Extract into `World of Warcraft/_forever_/Interface/AddOns/`. Check for exactly one project folder around the manifest, for example `AddOns/MAUnitFrames/MAUnitFrames.toc`. Back up a locally modified installation before replacing it. For an already enabled add-on, use `/reload` and verify the displayed version. A GitHub update does not install itself on another computer.
