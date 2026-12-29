@@ -389,6 +389,7 @@ local function make(unit,preview)
   f.cast:SetParent(f.castLabelLayer);f.cast:ClearAllPoints();f.cast:SetPoint("LEFT",b,"LEFT",3,0);f.cast:SetWidth(278)
   bindCast(f)
  end
+ addPartyPet(f)
  MAUF.CreateCleanseAlerts(f)
  MAUF.CreateBuffMaintenance(f)
  f.nativeAuras=not preview and nativeAuras(f,unit) or nil
@@ -415,7 +416,7 @@ local function make(unit,preview)
  if f.castButton then f.castButton:SetFrameLevel(meter:GetFrameLevel()+2) end
  f.castLabelLayer:SetFrameLevel(meter:GetFrameLevel()+3)
  if unit=="player" then MAUF.CreateHawks(f,preview) end
- addPartyGlow(f);addPartyManaGlow(f);addPartyPet(f);position(f);f:Hide();return f
+ addPartyGlow(f);addPartyManaGlow(f);position(f);f:Hide();return f
 end
 local nativeParents={}
 local hiddenParent=CreateFrame("Frame",nil,UIParent);hiddenParent:Hide()
@@ -597,7 +598,7 @@ local function settings()
  if InCombatLockdown() then print("MA Unit Frames: open layout settings outside combat.");return end
  if not panel then
  panel=CreateFrame("Frame","MAUnitFramesSettings",UIParent,"BackdropTemplate");panel:SetSize(400,710);panel:SetPoint("CENTER");panel:SetFrameStrata("FULLSCREEN_DIALOG");panel:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=16});panel:SetBackdropColor(.12,.08,.18,.98)
- local title=text(panel,22);title:SetPoint("TOP",0,-22);title:SetText("MA UNIT FRAMES • 0.1.56")
+ local title=text(panel,22);title:SetPoint("TOP",0,-22);title:SetText("MA UNIT FRAMES • 0.1.57")
  local note=text(panel,12);note:SetPoint("TOP",0,-58);note:SetWidth(350);note:SetText("Player, pet, target, focus and four party members.\nDrag any party sample to move the whole group.\nRed glow: below 30% health (party 2 sample).")
  panel.live=button(panel,"",-122,function()if InCombatLockdown()then return end db.enabled=not db.enabled;apply();panel.live:SetText(db.enabled and "Live frames: On" or "Live frames: Off")end)
  local hint=text(panel,12);hint:SetPoint("TOP",0,-166);hint:SetText("Layout unlocked • drag any sample frame")
@@ -647,7 +648,7 @@ ev:SetScript("OnEvent",function(_,event)
  if event=="PLAYER_REGEN_DISABLED"then if panel then panel:Hide() end;for _,f in pairs(previews)do f:StopMovingOrSizing();f:Hide()end return end
  MAUnitFramesDB=MAUnitFramesDB or {};db=MAUnitFramesDB;db.positions=db.positions or {};db.scale=db.scale or 1
  for _,u in ipairs(units)do frames[u]=make(u,false);previews[u]=make(u,true)end
- apply();print("|cffffd58aMA Unit Frames 0.1.56:|r /mauf opens setup. Preview first; live frames start off.")
+ apply();print("|cffffd58aMA Unit Frames 0.1.57:|r /mauf opens setup. Preview first; live frames start off.")
 end)
 local elapsed=0;ev:SetScript("OnUpdate",function(_,dt)if not db or not db.enabled then return end elapsed=elapsed+dt;if elapsed<.15 then return end elapsed=0;for _,f in pairs(frames)do if f:IsShown()then refresh(f)end end end)
 SLASH_MAUNITFRAMES1="/mauf";SlashCmdList.MAUNITFRAMES=function(msg)if msg=="nativeaudio" then MAUF.ToggleNativePartyAudio()elseif msg=="audiohistory" then MAUF.AudioHistory()elseif msg=="audiocheck" then MAUF.AudioDiagnostic()elseif msg=="audio" then MAUF.ShowAudioSettings()elseif msg=="gsdebug" then MAUF.DebugInspect()elseif msg=="role" then roleSettings()else settings()end end

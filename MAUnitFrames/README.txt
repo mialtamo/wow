@@ -55,3 +55,5 @@ Player/pet XP and native frame replacement retained.
 0.1.55: Hunters can right-click a hawk icon or its timer next to the live player frame to dismiss just that hawk. Each icon uses the corresponding Blizzard summon button. Preview and estimated timers without a verified button are display-only.
 
 0.1.56: Recasting Summon Hawk with both hawks active refreshes the oldest timer in place. MAUF checks the game's remaining time and uses an 18-second estimate when the update is delayed or restricted. Each hawk keeps its own right-click control.
+
+0.1.57 brings Cleanse Now beside the party plate. The alert and its click area hide together when the ailment clears. Hover for the debuff. Party pets have their own space below the cleanse controls.
