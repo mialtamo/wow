@@ -59,3 +59,5 @@ Player/pet XP and native frame replacement retained.
 0.1.57 brings Cleanse Now beside the party plate. The alert and its click area hide together when the ailment clears. Hover for the debuff. Party pets have their own space below the cleanse controls.
 
 0.1.58 restores the direct party click for Cleanse Now. During combat or restricted debuff visibility, a dim spell label marks each usable click area. A bright alert indicates a matching debuff. Hover to see the spell. Each distinct cure has one button.
+
+0.1.59 removes idle cleanse labels. Cleanse Now and its click area follow the matching debuff, including during combat. A shared cure stays available until its last matching debuff clears.

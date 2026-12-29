@@ -58,6 +58,14 @@ local function hideTip(self)
  if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
 end
 
+local function prepareAura(aura)
+ aura:SetSize(WIDTH,HEIGHT)
+ aura:SetCancelAuraButtons(nil)
+ aura:EnableMouse(false)
+ aura:SetMouseClickEnabled(false)
+ aura:SetMouseMotionEnabled(false)
+end
+
 local function createRow(f,cure)
  if f.isPreview then
   local sample=CreateFrame("Frame",nil,f)
@@ -66,79 +74,61 @@ local function createRow(f,cure)
   return {anchor=sample}
  end
 
- -- Cast exactly as on the party health bars. Never put this button inside
- -- an AuraButton: its descendants inherit input and script restrictions.
- local b=CreateFrame("Button",nil,f,"SecureActionButtonTemplate")
- b:Hide();b:SetSize(WIDTH,HEIGHT);b:EnableMouse(true)
+ -- One native flow element per spell. Blizzard fits the container to the
+ -- matching aura, or to 1x1 when empty, even when the auras are secret.
+ local display=CreateFrame("AuraContainer",nil,f,"CustomAuraContainerTemplate")
+ display:SetSize(1,1);display:EnableMouse(false)
+ display:SetEditModePreviewEnabled(false)
+ display:SetFlowLayoutAnchorPoint("TOPLEFT")
+ display:SetFlowLayoutMaximumLineSize(WIDTH)
+ local allowed={}
+ for _,kind in ipairs(cure.types) do allowed[kind.key]=true end
+ display:AddAuraGroup("Cure","HARMFUL",{
+  maxFrameCount=1,candidateFilters={includeDispelTypes=allowed},
+  layout={elementWidth=WIDTH,elementHeight=HEIGHT,elementSpacing=0,lineSpacing=0},
+  initializeFrame=function(aura)
+   prepareAura(aura)
+   if #cure.types==1 then paintAlert(aura,cure.types[1]) else background(aura,1) end
+  end,
+ })
+ -- For a shared spell, the per-school artwork uses the same space without
+ -- adding extra flow elements when several debuffs are present at once.
+ if #cure.types>1 then
+  for index,kind in ipairs(cure.types) do
+   display:AddAuraSlot(kind.key,"HARMFUL",{
+    candidateFilters={includeDispelTypes={[kind.key]=true}},
+    initializeFrame=function(slot)
+     slot:Hide();prepareAura(slot)
+     slot:SetPoint("TOPLEFT",display,"TOPLEFT")
+     slot:SetFrameLevel(display:GetFrameLevel()+index+1)
+     paintAlert(slot,kind)
+    end,
+   })
+  end
+ end
+ display:SetUnit(f.unit)
+
+ -- Keep the action on the party frame, outside the restricted aura buttons.
+ -- Only the anchors follow the native layout. No Lua visibility or size reads.
+ local b=CreateFrame("Button",nil,f,"SecureActionButtonTemplate,DisableUntrustedLayoutScriptsTemplate")
+ b:Hide()
+ b:SetPoint("TOPLEFT",display,"TOPLEFT")
+ b:SetPoint("BOTTOMRIGHT",display,"BOTTOMRIGHT",-1,1)
+ b:SetHitRectInsets(1,1,1,1)
+ b:SetFrameLevel(display:GetFrameLevel()+6)
+ b:EnableMouse(true)
  b:RegisterForClicks("AnyUp");b:SetAttribute("useOnKeyDown",false)
  b:SetAttribute("unit",f.unit);b:SetAttribute("type1","spell")
  b:SetAttribute("checkselfcast",false);b:SetAttribute("checkfocuscast",false)
- background(b,.83)
- b.label=b:CreateFontString(nil,"OVERLAY")
- b.label:SetFont("Fonts\\FRIZQT__.TTF",11,"OUTLINE");b.label:SetPoint("CENTER")
- b.label:SetWidth(WIDTH-8);b.label:SetTextColor(.75,.73,.84)
- -- Put the hover outline just outside the opaque warning artwork.
  local hover=b:CreateTexture(nil,"HIGHLIGHT")
- hover:SetPoint("TOPLEFT",b,"TOPLEFT",-2,2);hover:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT",2,-2)
- hover:SetColorTexture(1,.82,.4,.35)
+ hover:SetAllPoints();hover:SetColorTexture(1,.82,.4,.16)
  b:SetScript("OnEnter",function(self)
   GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(self.spell)
   GameTooltip:AddLine("Left-click to cast on this party member without changing targets.",1,1,1,true)
-  GameTooltip:AddLine("Cleanse Now lights up for a matching debuff. A dim button can still cast.",.85,.85,.85,true)
   GameTooltip:Show()
  end)
  b:SetScript("OnLeave",hideTip);b:SetScript("OnHide",hideTip)
-
- -- Keep the native display watching even while the separate action is hidden.
- -- Neither the container nor its artwork may intercept the player's click.
- local display=CreateFrame("AuraContainer",nil,f,"CustomAuraContainerTemplate")
- display:SetSize(WIDTH,HEIGHT);display:SetPoint("TOPLEFT",b,"TOPLEFT")
- display:SetFrameLevel(b:GetFrameLevel()+2);display:EnableMouse(false)
- display:SetEditModePreviewEnabled(false)
- local row={anchor=b,display=display,slots={}}
- for index,kind in ipairs(cure.types) do
-  display:AddAuraSlot(kind.key,"HARMFUL",{
-   candidateFilters={includeDispelTypes={[kind.key]=true}},
-   initializeFrame=function(slot)
-    slot:Hide();slot:SetSize(WIDTH,HEIGHT);slot:SetPoint("TOPLEFT",display,"TOPLEFT")
-    slot:SetCancelAuraButtons(nil);slot:EnableMouse(false)
-    slot:SetMouseClickEnabled(false);slot:SetMouseMotionEnabled(false)
-    slot:SetFrameLevel(display:GetFrameLevel()+index)
-    paintAlert(slot,kind)
-    row.slots[index]=slot
-   end,
-  })
- end
- display:SetUnit(f.unit)
- return row
-end
-
--- In combat Blizzard controls visibility through the preconfigured driver.
--- At rest, hide a cleared action only when the slot state is public. If it
--- isn't readable, keep the spell label visible rather than a blank hit area.
-local function isShown(slot) return slot:IsShown() end
-local function needsButton(row)
- if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then return true end
- for _,slot in ipairs(row.slots) do
-  local ok,shown=pcall(isShown,slot)
-  if not ok or public(shown)~=false then return true end
- end
- return false
-end
-
-function MAUF.RefreshCleanseAlerts(f)
- local rows=members[f]
- if not rows or f.isPreview or InCombatLockdown() then return end
- for _,row in pairs(rows) do
-  if row.active then
-   local needed=needsButton(row)
-   if needed~=row.needed then
-    row.needed=needed
-    RegisterStateDriver(row.anchor,"visibility",needed and "show" or "[combat] show; hide")
-    row.anchor:SetShown(needed)
-   end
-  end
- end
+ return {anchor=display,button=b}
 end
 
 local function layout(f,rows,cures)
@@ -147,27 +137,24 @@ local function layout(f,rows,cures)
   local row=rows[cure.key]
   if not row then row=createRow(f,cure);rows[cure.key]=row end
   row.active=true
-  local b=row.anchor
   if row.position~=index then
    row.position=index
-   b:ClearAllPoints();b:SetPoint("TOPLEFT",f,"TOPRIGHT",SIDE,-GAP-(index-1)*(HEIGHT+GAP))
+   row.anchor:ClearAllPoints()
+   row.anchor:SetPoint("TOPLEFT",f,"TOPRIGHT",SIDE,-GAP-(index-1)*(HEIGHT+GAP))
   end
-  if f.isPreview then
-   b:Show()
-  else
+  row.anchor:Show()
+  local b=row.button
+  if b then
    if b.spell~=cure.spell then
-    b.spell=cure.spell;b:SetAttribute("spell1",cure.spell);b.label:SetText(cure.spell)
+    b.spell=cure.spell;b:SetAttribute("spell1",cure.spell)
    end
-   row.display:Show()
+   b:Show()
   end
  end
  for _,row in pairs(rows) do
   if not row.active and row.position then
-   if row.display then
-    UnregisterStateDriver(row.anchor,"visibility")
-    row.display:Hide()
-   end
-   row.anchor:Hide();row.position=nil;row.needed=nil
+   if row.button then row.button:Hide() end
+   row.anchor:Hide();row.position=nil
   end
  end
  if f.partyPet and f.cleanseRowCount~=#cures then
@@ -175,7 +162,6 @@ local function layout(f,rows,cures)
   local pet=f.partyPet
   pet:ClearAllPoints();pet:SetPoint("TOPLEFT",f,"TOPRIGHT",SIDE,-math.max(24,GAP+#cures*(HEIGHT+GAP)))
  end
- MAUF.RefreshCleanseAlerts(f)
 end
 
 function MAUF.CreateCleanseAlerts(f)
@@ -192,7 +178,7 @@ events:SetScript("OnEvent",function(_,event)
   if cures then layout(f,rows,cures) end
   if not f.isPreview and event~="SPELLS_CHANGED" then
    for _,row in pairs(rows) do
-    if row.active then row.display:UpdateAllAuras() end
+    if row.active then row.anchor:UpdateAllAuras() end
    end
   end
  end

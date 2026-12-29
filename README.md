@@ -22,7 +22,7 @@ Each project below is a separate add-on. Pick the ones you want, or install all 
 | MA Maps | [MAMaps](MAMaps/) | 0.1.13 | `/mamaps` | Map reveal, quest priority, services and travel markers |
 | MA Pet Bar | [MAPetBar](MAPetBar/) | 0.1.46 | `/mapet` | Customizable pet action bar |
 | MA Quest Cleanup | [MAQuestCleanup](MAQuestCleanup/) | 0.1.0 | `/maqc` | Review and abandon gray or green quests |
-| MA Unit Frames | [MAUnitFrames](MAUnitFrames/) | 0.1.58 | `/mauf` | Player, target, pet and party frames |
+| MA Unit Frames | [MAUnitFrames](MAUnitFrames/) | 0.1.59 | `/mauf` | Player, target, pet and party frames |
 | MA Vendor | [MAVendor](MAVendor/) | 0.1.0 | `/mavendor` | Search and sort vendor stock |
 
 MA Encounter, MA Hunter Tracker and MA Inventory retain their original folder names for compatibility. The `.toc` file in each folder lists its version and dependencies. See the [MA Maps credits](MAMaps/CREDITS.md), [MA Hunter Tracker data notes](AetherHunterTracker/SPAWN-DATA.md) and [MA Encounter skinning data notice](AetherEncounter/SKINNING-DATA-NOTICE.md) for bundled data sources and licenses.

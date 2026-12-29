@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: MA Unit Frames
 ## Notes: Independent MA unit frames with opt-in live mode and layout preview.
-## Version: 0.1.58
+## Version: 0.1.59
 ## SavedVariablesPerCharacter: MAUnitFramesDB
 ## Dependencies: Blizzard_AuraContainer
 GearScore.lua
