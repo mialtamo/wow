@@ -107,7 +107,7 @@ local function setTravelIcon(pin,record)
  pin.icon:SetTexCoord((x+1)/256,(x+63)/256,1/64,63/64)
 end
 
-local pinPriority={quest=5,dungeon=3}
+local pinPriority={questMap=7,quest=5,dungeon=3}
 local function setService(self,point)
  self.record=point.record
  local c=M.categoryByKey[self.record.category]
@@ -123,7 +123,21 @@ local function setService(self,point)
   self:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square","ADD")
  end
  self.rim:SetVertexColor(unpack(c.color))
- if self.record.category=="travel" then
+ if self.questSymbol then self.questSymbol:Hide() end
+ self.icon:Show()
+ if self.record.symbol then
+  if not self.questSymbol then
+   self.questSymbol=self:CreateFontString(nil,"OVERLAY","GameFontNormal")
+   self.questSymbol:SetPoint("CENTER",0,0)
+   self.questSymbol:SetTextColor(1,.88,.2)
+  end
+  self.questSymbol:SetFont(STANDARD_TEXT_FONT,size-3,"OUTLINE")
+  self.questSymbol:SetText(self.record.symbol)
+  self.questSymbol:Show()
+  self.icon:Hide()
+  self.rim:SetVertexColor(.19,.11,.05)
+  if self.travelLabel then self.travelLabel:Hide() end
+ elseif self.record.category=="travel" then
   setTravelIcon(self,self.record)
  else
   -- Pins are pooled. Restore the normal crop after displaying a travel tile.
@@ -232,7 +246,11 @@ local function refreshServices(self,id)
    else add(r) end
   end
   table.sort(self.projected,function(a,b) return a.record.name<b.record.name end)
+  self.atlasCount=#self.projected
  end
+ -- Reuse the expensive atlas projection when only the quest log changes.
+ for i=#self.projected,self.atlasCount+1,-1 do self.projected[i]=nil end
+ for _,point in ipairs(self.questPoints) do self.projected[#self.projected+1]=point end
  local count,dungeons=0,0
  for _,point in ipairs(self.projected) do
   if M.Matches(point.record) then
@@ -293,6 +311,44 @@ local function layout(self,w,h,scale,x,y,refresh)
  end
 end
 
+-- A character's first quest update can arrive after the map opens.
+-- Coalesce log events and retry once after opening even if no event fires.
+local function updateQuests(self,id,opening,elapsed)
+ if opening then
+  self.retryQuests=2
+ elseif self.retryQuests then
+  self.retryQuests=self.retryQuests-(elapsed or 0)
+  if self.retryQuests<=0 then self.retryQuests=nil;M.questDirty=true end
+ end
+ self.focusWait=(self.focusWait or 0)-(elapsed or 0)
+ if M.db.categories.questMap and (opening or M.questDirty or self.focusWait<=0) then
+  self.focusWait=.2
+  local focus=M.FocusedQuest()
+  if self.questFocus~=focus then self.questFocus=focus;M.questDirty=true end
+ end
+ if not opening and not M.questDirty then return false end
+ M.questDirty=nil
+ local points={}
+ local info=C_Map.GetMapInfo(id)
+ if M.db.categories.questMap and info and info.mapType>2 then
+  points=M.CharacterQuests(id,self.questFocus,opening or not self.questsEnabled)
+ end
+ self.questsEnabled=M.db.categories.questMap
+ local old=self.questPoints
+ if not opening and old and #points==#old then
+  local same=true
+  for i,p in ipairs(points) do
+   local r,s=p.record,old[i].record
+   if r.questID~=s.questID or r.name~=s.name or r.detail~=s.detail or r.x~=s.x or r.y~=s.y then
+    same=false;break
+   end
+  end
+  if same then return false end
+ end
+ self.questPoints=points
+ return true
+end
+
 function M.PollMap(_,elapsed)
  local map=WorldMapFrame
  local viewport,canvas=view(map)
@@ -315,7 +371,9 @@ function M.PollMap(_,elapsed)
   if HFWMForeverOverlay or not M.db.reveal then layer=0
   else layer=viewport:GetCurrentLayerIndex() end
  end
- local refresh=M.dirty or not M.root:IsShown() or self.id~=id or self.mapLayer~=layer
+ local opening=not M.root:IsShown() or self.id~=id or self.mapLayer~=layer
+ local refresh=M.dirty or opening
+ local questsChanged=updateQuests(self,id,opening,elapsed)
  if refresh then
   if self.id and self.id~=id then
    if M.locations then M.locations:Hide() end
@@ -325,6 +383,9 @@ function M.PollMap(_,elapsed)
   self.id,self.mapLayer=id,layer
   M.QueueTerrainSetup()
   renderReveal(self.reveal,id,layer)
+ end
+ refresh=refresh or questsChanged
+ if refresh then
   refreshServices(self,id)
   M.UpdateStatus()
  end

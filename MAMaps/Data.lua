@@ -1,5 +1,6 @@
 local _, M = ...
 M.categories = {
+ {key="questMap", name="Fill missing quest markers", icon="INV_Misc_Map_01", color={1,.83,.13}, default=true},
  {key="flight", name="Flight masters", icon="Ability_Mount_Gryphon_01", color={.3,.8,1}, flags={"FLIGHT_MASTER"}, default=true},
  {key="inn", name="Inns / hearthstones", icon="INV_Misc_Rune_01", color={1,.82,.35}, flags={"INNKEEPER"}, default=true},
  {key="travel", name="Docks / zeppelins / lifts", color={.2,.85,.9}, default=true},
@@ -118,27 +119,46 @@ function M.ResolveArea(area, maps, overrides, parents, parentOverrides)
  end
 end
 
-function M.LoadLocations()
- local lib=LibQuestieDB
- if not (lib and lib.Npc and lib.Npc.GetAllIds and lib.Support and lib.Enum and lib.Enum.npcFlags) then
-  M.status="Travel and entrances ready. Enable QuestieDB for city services."
-  print("|cffcfa8ffMA Maps:|r City trainers, stables and vendors require QuestieDB. Enable QuestieDB in AddOns, then /reload. Questie itself is optional.")
-  M.Refresh(); return
+local revision=0
+local warned
+local subscribed
+local function database()
+ if GetLibQuestieDB then
+  local ok,lib=pcall(GetLibQuestieDB,7,"MAMaps")
+  if ok and lib then return lib end
+ end
+ return LibQuestieDB
+end
+
+-- Never publish a partial atlas, or let an older refresh mix its NPCs
+-- into a later build. Add-on loads also wake the index after retries end.
+local function build(lib,token)
+ if not (lib and lib.Npc and lib.Npc.GetAllIds and lib.Npc.Get and lib.Support and lib.Enum and lib.Enum.npcFlags) then
+  return false,"Enable QuestieDB on this character for services and all-level quest givers."
+ end
+ if subscribed~=lib and lib.RegisterCorrectionsChangedCallback then
+  lib.RegisterCorrectionsChangedCallback("MAMaps",function(changed)
+   if changed.Npc then M.QueueLocations() end
+  end)
+  subscribed=lib
  end
  local ok,z=pcall(lib.Support.Get,"ZoneDB")
- if not ok or not z or not z.private then M.status="QuestieDB zone data unavailable."; M.Refresh(); return end
+ if not ok or not z or not z.private then return false,"Waiting for QuestieDB zone data." end
  local p=z.private
  local maps,overrides=decode(p.areaIdToUiMapId),decode(p.areaIdToUiMapIdOverride)
  local parents,parentOverrides=decode(p.subZoneToParentZone),decode(p.subZoneToParentZoneOverride)
+ local ids=lib.Npc.GetAllIds()
+ if not (next(maps) or next(overrides)) or type(ids)~="table" or #ids==0 then
+  return false,"Waiting for QuestieDB locations."
+ end
  local function mapFor(area) return M.ResolveArea(area,maps,overrides,parents,parentOverrides) end
- M.records={}
- local seen={}
+ local records,seen={},{}
  local function add(r)
   if not r.uiMapID or not r.x or not r.y or r.x<=0 or r.y<=0 or r.x>1 or r.y>1 then return end
   local key=string.format("%s:%s:%s:%.4f:%.4f",r.category,r.npcID or r.name,r.uiMapID,r.x,r.y)
   if seen[key] then return end
   seen[key]=true
-  M.records[#M.records+1]=r
+  records[#records+1]=r
  end
  -- The provider also lists non-dungeon travel and PvP destinations.
  for area,d in pairs(decode(p.dungeons)) do
@@ -152,17 +172,21 @@ function M.LoadLocations()
   end
  end
  local npc=lib.Npc
- local ids=npc.GetAllIds()
  local index=1
  local function step()
+  if token~=revision then return end
   if InCombatLockdown and InCombatLockdown() then C_Timer.After(1,step); return end
   local last=math.min(index+99,#ids)
   for i=index,last do
    local id=ids[i]
    local flags=npc.Get(id,"npcFlags")
    local title=npc.Get(id,"subName")
-   if type(flags)=="number" or type(title)=="string" then
-    local categories=M.Classify(type(flags)=="number" and flags or 0,lib.Enum.npcFlags)
+   local categories=M.Classify(type(flags)=="number" and flags or 0,lib.Enum.npcFlags)
+   if not categories.quest then
+    local starts=npc.Get(id,"questStarts")
+    if type(starts)=="table" and next(starts) then categories.quest=true end
+   end
+   if next(categories) or type(title)=="string" then
     -- Some provider records have service titles but no function flags.
     local lower=type(title)=="string" and title:lower() or ""
     if lower:find("trainer",1,true) then categories.trainer=true end
@@ -170,7 +194,6 @@ function M.LoadLocations()
     if next(categories) then
      local name=npc.Get(id,"name")
      local faction=npc.Get(id,"friendlyToFaction")
-     local title=npc.Get(id,"subName")
      if name then
       for area,spawns in pairs(npc.Get(id,"spawns") or {}) do
        local map=mapFor(area)
@@ -189,13 +212,50 @@ function M.LoadLocations()
    M.status=string.format("Indexing services: %d%%",math.floor(last/#ids*100))
    C_Timer.After(.02,function() local success,err=pcall(step); if not success then M.status="Service index error; see /mamaps status."; M.lastError=tostring(err); M.Refresh() end end)
   else
+   M.records=records
    M.status=string.format("%d service / entrance locations indexed",#M.records)
    if M.provider then M.provider.cachedRecords=nil end
    M.Refresh()
-   if M.LoadVendorStock then M.LoadVendorStock(lib) end
+   if M.LoadVendorStock then M.LoadVendorStock(lib,token) end
   end
  end
  step()
+ return true
+end
+
+local queued
+function M.QueueLocations()
+ if queued then return end
+ queued=true
+ C_Timer.After(.5,function()
+  if queued then M.LoadLocations() end
+ end)
+end
+
+function M.LoadLocations()
+ queued=nil
+ revision=revision+1
+ local token=revision
+ local delays={1,2,4,8}
+ M.lastError=nil
+ local function attempt(i)
+  if token~=revision then return end
+  if InCombatLockdown and InCombatLockdown() then C_Timer.After(1,function()attempt(i)end);return end
+  local ok,ready,message=pcall(function()return build(database(),token)end)
+  if ok and ready then return end
+  if delays[i] then
+   C_Timer.After(delays[i],function()attempt(i+1)end)
+  else
+   M.status=message or "Service index error. Check /mamaps status."
+   if not ok then M.lastError=tostring(ready) end
+   if not warned and message and M.db.categories.quest then
+    print("|cffcfa8ffMA Maps:|r "..message)
+    warned=true
+   end
+   M.Refresh()
+  end
+ end
+ attempt(1)
 end
 
 -- Parent rectangles also work on overview maps where world coordinates
@@ -236,11 +296,12 @@ end
 
 -- Reverse the provider's item -> vendor relationship in small batches.
 -- This describes known inventory, not live stock, price or availability.
-function M.LoadVendorStock(lib)
+function M.LoadVendorStock(lib,token)
  M.vendorItems={};M.vendorSearch={}
  if not (lib.Item and lib.Item.GetAllIds) then return end
  local items=lib.Item;local ids=items.GetAllIds();local index=1
  local function step()
+  if token and token~=revision then return end
   if InCombatLockdown and InCombatLockdown() then C_Timer.After(1,step);return end
   local last=math.min(index+99,#ids)
   for i=index,last do

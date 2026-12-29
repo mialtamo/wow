@@ -1,6 +1,14 @@
-# MA Maps 0.1.13 — WoW Forever
+# MA Maps 0.1.14 — WoW Forever
 
 Open the world map and click **MA Maps** near the upper right, or type **/mamaps**.
+
+## Changes in 0.1.14
+
+**Fill missing quest markers** starts enabled. On zone and city maps, MA Maps checks the current character's quest data when you open the map and again as the quest log loads. A yellow **!** marks an offer, **?** marks a turn-in and a map icon marks a quest location. Click a marker to view details or set a waypoint. Existing quest icons from WoW, Questie and Shortest Path Forever keep priority.
+
+The game may supply only some locations. For the full Questie icon set, check that **Questie** and **QuestieDB** are enabled for that character. The separate **Quest givers (all levels)** filter uses QuestieDB and can show NPCs who have no available quest for you. Your existing selection is preserved.
+
+Run **/mamaps status** with the zone map open to check loaded add-ons, quest settings, usable quest locations and how many MA markers filled gaps. A zero fallback count is normal when existing map icons already cover the quests. **/mamaps refresh** requests a fresh scan. MA Maps retries late database loads automatically.
 
 ## Changes in 0.1.13
 

@@ -53,7 +53,7 @@ function M.BuildUI()
  local y=-204
  for _,category in ipairs(M.categories) do
   local c=category
-  local b=check(content,c.name,y,function()return M.db.categories[c.key] end,function(v)M.db.categories[c.key]=v end)
+  local b=check(content,c.name,y,function()return M.db.categories[c.key] end,function(v)M.db.categories[c.key]=v;if c.key=="questMap" then M.questDirty=true end end)
   -- Small category swatches make the list a visual legend for the map pins.
   local dot=b:CreateTexture(nil,"OVERLAY");dot:SetTexture("Interface\\Buttons\\WHITE8X8");dot:SetSize(3,19);dot:SetPoint("RIGHT",b,"LEFT",-3,0);dot:SetVertexColor(unpack(c.color))
   y=y-28
@@ -70,7 +70,7 @@ function M.BuildUI()
  y=y-38
  local zoom=text(content,11,{.75,.8,1});zoom:SetPoint("TOPLEFT",16,y-5)
  zoom:SetText("Extra zoom is in Terrain settings (HFWM).")
- local note=text(content,11,{.72,.7,.8});note:SetPoint("TOPLEFT",16,y-46);note:SetWidth(250);note:SetText("Quest markers take priority. Zoom in or use Browse this map to find covered locations. Click a pin for details and a waypoint. Reveal gives no exploration XP.")
+ local note=text(content,11,{.72,.7,.8});note:SetPoint("TOPLEFT",16,y-46);note:SetWidth(250);note:SetText("MA fills gaps using this character's quest data. All-level quest givers require QuestieDB. Zoom in or use Browse this map for covered pins.")
  content:SetHeight(-y+110)
  M.statusText=text(p,10,{.75,.73,.85});M.statusText:SetPoint("BOTTOMLEFT",16,12);M.statusText:SetWidth(282);M.statusText:SetHeight(42);M.statusText:SetJustifyV("TOP")
  local toggle=button(M.root,"MA Maps",95,25,M.TogglePanel)
@@ -133,7 +133,7 @@ function M.ShowService(record)
  local p=M.serviceDetails;p.record=record;p.title:SetText(record.name)
  local lines={record.detail or M.categoryByKey[record.category].name,""}
  local stock=(M.vendorItems or {})[record.npcID]
- if record.category=="dungeon" then
+ if record.category=="dungeon" or record.questID then
   lines[#lines+1]=M.EntranceLocation(record)
   lines[#lines+1]="Set a waypoint to navigate to this entrance."
  elseif stock and #stock>0 then
